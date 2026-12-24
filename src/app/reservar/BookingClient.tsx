@@ -698,7 +698,7 @@ export default function BookingClient({
                                                             type="text"
                                                             value={couponCodeInput}
                                                             onChange={e => setCouponCodeInput(e.target.value.toUpperCase())}
-                                                            placeholder="EJ. SORTEO2026, WILD10K..."
+                                                            placeholder="INGRESA TU CÓDIGO"
                                                             className="flex-1 bg-black/60 border border-white/15 rounded-xl px-3 py-2 text-white font-mono uppercase text-xs focus:outline-none focus:border-amber-400 placeholder:text-white/30"
                                                         />
                                                         <button
