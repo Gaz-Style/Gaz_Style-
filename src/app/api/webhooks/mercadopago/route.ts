@@ -65,7 +65,7 @@ export async function POST(request: NextRequest) {
                 return NextResponse.json({ received: true }, { status: 200 });
             }
 
-            // Si el pago fue rechazado o cancelado, reflejarlo en el booking si aún estaba pendiente
+            // Si el pago fue rechazado o cancelado, reflejarlo en el booking titular y en sus acompañantes vinculados
             if (status === 'rejected' || status === 'cancelled') {
                 await supabase
                     .from('bookings')
@@ -74,6 +74,15 @@ export async function POST(request: NextRequest) {
                         status: 'cancelled',
                     })
                     .eq('id', bookingId)
+                    .eq('payment_status', 'pending');
+
+                await supabase
+                    .from('bookings')
+                    .update({
+                        payment_status: 'failed',
+                        status: 'cancelled',
+                    })
+                    .ilike('route_requested', `%[Grupo #${bookingId}]%`)
                     .eq('payment_status', 'pending');
 
                 return NextResponse.json({ received: true }, { status: 200 });
@@ -232,9 +241,10 @@ export async function POST(request: NextRequest) {
                         } catch (_) {}
                     }
 
-                    // 6. Send Expedition Pass email automatically (con enlace directo a Ficha Médica Socorro Andino)
+                    // 6. Confirmar también los bookings de acompañantes vinculados y enviar Expedition Pass + Ficha CSA a TODOS los integrantes
+                    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.santiagohiking.com';
+
                     if (clientEmail && clientEmail.includes('@')) {
-                        const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.santiagohiking.com';
                         try {
                             await sendExpeditionTicketEmail({
                                 to: clientEmail,
@@ -245,12 +255,67 @@ export async function POST(request: NextRequest) {
                                 meetingTime: '08:00 hrs',
                                 totalPaid: `$${Number(paidAmount).toLocaleString('es-CL')} CLP (${paxCount} pax)`,
                                 ticketId: internalSaleId,
+                                bookingId,
                                 whatsappLink: 'https://wa.me/56984021940',
                                 checkinLink: `${siteUrl}/check-in/${bookingId}`,
                             });
                         } catch (emailErr) {
-                            console.error('MP Webhook: Error sending Expedition Pass email:', emailErr);
+                            console.error('MP Webhook: Error sending Expedition Pass email to titular:', emailErr);
                         }
+                    }
+
+                    // Buscar acompañantes vinculados a esta compra grupal ([Grupo #<bookingId>])
+                    try {
+                        const { data: companionBookings } = await supabase
+                            .from('bookings')
+                            .select(`
+                                id,
+                                adventurer:crm_adventurers (
+                                    id,
+                                    first_name,
+                                    last_name,
+                                    email
+                                )
+                            `)
+                            .ilike('route_requested', `%[Grupo #${bookingId}]%`);
+
+                        if (companionBookings && companionBookings.length > 0) {
+                            // Confirmar todos los tickets de acompañantes
+                            await supabase
+                                .from('bookings')
+                                .update({
+                                    payment_status: 'paid',
+                                    status: 'confirmed',
+                                })
+                                .in('id', companionBookings.map((c: any) => c.id));
+
+                            // Enviar correo individual con su enlace propio de Ficha Médica Socorro Andino
+                            for (const compBk of companionBookings) {
+                                const compAdv = (Array.isArray(compBk.adventurer) ? compBk.adventurer[0] : compBk.adventurer) as any;
+                                const compEmail = compAdv?.email || '';
+                                if (compEmail && compEmail.includes('@') && !compEmail.endsWith('@cordada.santiagohiking.com')) {
+                                    try {
+                                        await sendExpeditionTicketEmail({
+                                            to: compEmail,
+                                            name: compAdv?.first_name || 'Aventurero',
+                                            adventureTitle: catalog?.title || routeTitle,
+                                            departureDate: formattedDate,
+                                            meetingPoint: 'Punto oficial de cordada Santiago Hiking',
+                                            meetingTime: '08:00 hrs',
+                                            totalPaid: `Cupo incluido (Cordada ${fullName})`,
+                                            ticketId: `${internalSaleId}-C`,
+                                            bookingId: compBk.id,
+                                            whatsappLink: 'https://wa.me/56984021940',
+                                            checkinLink: `${siteUrl}/check-in/${compBk.id}`,
+                                        });
+                                    } catch (compMailErr) {
+                                        console.error(`MP Webhook: Error sending email to companion ${compEmail}:`, compMailErr);
+                                    }
+                                }
+                            }
+                        }
+                    } catch (compErr) {
+                        console.error('MP Webhook: Error processing companion bookings:', compErr);
                     }
 
                     // 7. Send automated WhatsApp confirmation to customer

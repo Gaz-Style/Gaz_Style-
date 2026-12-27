@@ -189,9 +189,14 @@ export default function BookingClient({
             : '',
     };
 
-    // Validar si los acompañantes adicionales tienen sus datos obligatorios (si aplica)
-    const getAdditionalError = (index: number, field: 'first_name' | 'last_name') => {
+    // Validar si los acompañantes adicionales tienen sus datos obligatorios (nombre, apellido y correo para su ficha médica CSA)
+    const getAdditionalError = (index: number, field: 'first_name' | 'last_name' | 'email') => {
         const p = additionalParticipants[index];
+        if (field === 'email') {
+            if (!p?.email?.trim()) return `El correo del acompañante ${index + 2} es obligatorio (para su Ficha Médica)`;
+            if (!isEmailValid(p.email)) return `Ingresa un correo válido para el acompañante ${index + 2}`;
+            return '';
+        }
         if (!p || !p[field]?.trim()) {
             return field === 'first_name' 
                 ? `El nombre del acompañante ${index + 2} es obligatorio` 
@@ -202,7 +207,7 @@ export default function BookingClient({
 
     const hasIncompleteAdditional = Array.from({ length: Math.max(0, paxCount - 1) }).some((_, i) => {
         const p = additionalParticipants[i];
-        return !p?.first_name?.trim() || !p?.last_name?.trim();
+        return !p?.first_name?.trim() || !p?.last_name?.trim() || !p?.email?.trim() || !isEmailValid(p.email);
     });
 
     const hasErrors = Object.values(errors).some(Boolean) || hasIncompleteAdditional;
@@ -221,6 +226,7 @@ export default function BookingClient({
         for (let i = 0; i < paxCount - 1; i++) {
             allTouched[`p_${i + 2}_first_name`] = true;
             allTouched[`p_${i + 2}_last_name`] = true;
+            allTouched[`p_${i + 2}_email`] = true;
         }
         setTouched(allTouched);
 
@@ -590,7 +596,7 @@ export default function BookingClient({
                                                         Datos de los Acompañantes ({paxCount - 1} {paxCount === 2 ? 'adicional' : 'adicionales'})
                                                     </span>
                                                     <span className="text-[10px] text-amber-400/80 font-mono">
-                                                        (*) Nombre y apellido obligatorios
+                                                        (*) Nombre, apellido y correo obligatorios
                                                     </span>
                                                 </div>
 
@@ -647,12 +653,20 @@ export default function BookingClient({
                                                                 />
                                                             </div>
                                                             <Field
-                                                                label="Correo electrónico (Opcional · para recibir su copia)"
+                                                                label="Correo electrónico (recibirá su Expedition Pass y Ficha Médica Socorro Andino)"
                                                                 name={`p_${pNum}_email`}
                                                                 type="email"
                                                                 value={pData.email || ''}
-                                                                onChange={(v: string) => updateParticipant(idx, 'email', v)}
+                                                                onChange={(v: string) => {
+                                                                    updateParticipant(idx, 'email', v);
+                                                                    if (touched[`p_${pNum}_email`]) {
+                                                                        setTouched(t => ({...t, [`p_${pNum}_email`]: true}));
+                                                                    }
+                                                                }}
+                                                                onBlur={() => setTouched(t => ({...t, [`p_${pNum}_email`]: true}))}
                                                                 placeholder={`correo@acompanante.com`}
+                                                                required
+                                                                error={touched[`p_${pNum}_email`] ? getAdditionalError(idx, 'email') : ''}
                                                             />
                                                         </div>
                                                     );

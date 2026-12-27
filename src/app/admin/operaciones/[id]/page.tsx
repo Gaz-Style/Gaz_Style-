@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { Mountain, ArrowLeft, ShieldAlert, HeartPulse, Phone, CheckCircle2, AlertTriangle, FileText, UserCheck } from 'lucide-react';
 import Link from 'next/link';
 import { parseSocorroAndinoProfile, isSocorroAndinoComplete } from '@/lib/socorro-andino';
+import { SendAllCordadaButton, MemberEmailAction } from './CordadaEmailControls';
 
 export const dynamic = 'force-dynamic';
 
@@ -59,6 +60,26 @@ export default async function ManifiestoPage({ params }: { params: Promise<{ id:
     });
     const passengers = bookings || [];
 
+    // 3. Consultar historial real de correos Expedition Pass enviados en notification_logs
+    const { data: emailLogs } = await supabase
+        .from('notification_logs')
+        .select('id, type, template, status, sent_at')
+        .eq('type', 'email_expedition_pass')
+        .eq('status', 'sent')
+        .order('sent_at', { ascending: false })
+        .limit(200);
+
+    const emailLogByBooking = new Map<string, { sent_at: string; to: string }>();
+    for (const log of emailLogs || []) {
+        // template format: "expedition_ticket|<bookingId>|<email>|<name>"
+        const parts = (log.template || '').split('|');
+        const bkId = parts[1];
+        const toAddr = parts[2];
+        if (bkId && !emailLogByBooking.has(bkId)) {
+            emailLogByBooking.set(bkId, { sent_at: log.sent_at, to: toAddr || '' });
+        }
+    }
+
     const totalCsaComplete = passengers.filter((p: any) => {
         const adv = Array.isArray(p.crm_adventurers) ? p.crm_adventurers[0] : p.crm_adventurers;
         return Boolean(p.waiver_signed) && isSocorroAndinoComplete(adv?.medical_conditions);
@@ -81,13 +102,14 @@ export default async function ManifiestoPage({ params }: { params: Promise<{ id:
                             <Mountain className="w-4 h-4" /> {dateStr}
                         </p>
                     </div>
-                    <div className="flex gap-4">
+                    <div className="flex flex-col items-end gap-3">
                         <div className="text-right bg-black/40 p-4 rounded-xl border border-white/5">
                             <p className="text-[10px] uppercase text-slate-500 font-bold">Fichas Socorro Andino</p>
                             <p className={`text-2xl font-bold ${totalCsaComplete === passengers.length && passengers.length > 0 ? 'text-green-500' : 'text-amber-500'}`}>
                                 {totalCsaComplete} <span className="text-sm text-slate-500">/ {passengers.length}</span>
                             </p>
                         </div>
+                        <SendAllCordadaButton departureId={id} />
                     </div>
                 </header>
 
@@ -218,6 +240,15 @@ export default async function ManifiestoPage({ params }: { params: Promise<{ id:
                                             </div>
                                         </div>
                                     </div>
+
+                                    {/* Estado de Correo Expedition Pass + Botón de Envío / Reenvío por Integrante */}
+                                    <MemberEmailAction
+                                        bookingId={booking.id}
+                                        departureId={id}
+                                        currentEmail={adv.email}
+                                        lastSentAt={emailLogByBooking.get(booking.id)?.sent_at || null}
+                                        lastSentTo={emailLogByBooking.get(booking.id)?.to || null}
+                                    />
                                 </div>
                             );
                         })

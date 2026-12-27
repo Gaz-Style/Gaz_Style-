@@ -1,6 +1,14 @@
 import nodemailer from 'nodemailer';
 import fs from 'fs';
 import path from 'path';
+import { createClient } from '@supabase/supabase-js';
+
+function getEmailLogClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) return null;
+  return createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
+}
 
 // Setup Nodemailer transporter using Santiago Hiking Google App Password from .env.local
 const rawSmtpUser = process.env.GMAIL_SMTP_USER || process.env.SMTP_USER || 'gazstylechile@gmail.com';
@@ -503,17 +511,23 @@ export const sendExpeditionTicketEmail = async (payload: {
   ticketId: string;
   whatsappLink: string;
   checkinLink?: string;
+  bookingId?: string;
+  isTest?: boolean;
 }) => {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.santiagohiking.com';
   const shortTicketId = payload.ticketId.includes('-') 
     ? payload.ticketId.split('-').pop()?.toUpperCase() || payload.ticketId.slice(0, 8).toUpperCase()
     : payload.ticketId.slice(0, 8).toUpperCase();
 
+  const effectiveBookingId =
+    payload.bookingId ||
+    (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(payload.ticketId)
+      ? payload.ticketId
+      : undefined);
+
   const resolvedCheckinLink =
     payload.checkinLink ||
-    (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(payload.ticketId)
-      ? `${siteUrl}/check-in/${payload.ticketId}`
-      : `${siteUrl}/check-in`);
+    (effectiveBookingId ? `${siteUrl}/check-in/${effectiveBookingId}` : `${siteUrl}/check-in`);
 
   const html = loadTemplate('expedition_ticket.html', {
     NAME: payload.name || 'Aventurero',
@@ -550,19 +564,57 @@ export const sendExpeditionTicketEmail = async (payload: {
     }
   }
 
+  const logType = payload.isTest ? 'email_expedition_pass_test' : 'email_expedition_pass';
+  const logTemplate = `expedition_ticket|${effectiveBookingId || payload.ticketId}|${payload.to}|${payload.name}`;
+
   try {
     const info = await transporter.sendMail({
       from: EMAIL_SENDERS.booking,
       replyTo: 'booking@santiagohiking.com',
       to: payload.to,
-      subject: `🏔️ Tu Expedition Pass Oficial: ${payload.adventureTitle} - Santiago Hiking`,
+      subject: `${payload.isTest ? '[PRUEBA] ' : ''}🏔️ Tu Expedition Pass Oficial: ${payload.adventureTitle} - Santiago Hiking`,
       html,
       attachments,
     });
     console.log(`[EMAIL] Expedition Pass con Imagen enviado exitosamente a ${payload.to} (ID: ${info.messageId})`);
+
+    // Registrar envío en sistema (notification_logs + system_notifications)
+    try {
+      const sb = getEmailLogClient();
+      if (sb) {
+        await sb.from('notification_logs').insert({
+          adventurer_id: null,
+          type: logType,
+          template: logTemplate,
+          status: 'sent',
+        });
+        if (!payload.isTest) {
+          await sb.from('system_notifications').insert({
+            title: `Expedition Pass enviado — ${payload.name}`,
+            message: `Correo con ficha Socorro Andino enviado a ${payload.to} para ${payload.adventureTitle} (${payload.departureDate}).`,
+            type: 'email_expedition_pass',
+            read: false,
+          });
+        }
+      }
+    } catch (logErr) {
+      console.warn('[EMAIL LOG] No se pudo registrar envío en Supabase:', logErr);
+    }
+
     return { success: true, messageId: info.messageId };
   } catch (error: any) {
     console.error('[EMAIL ERROR] Error enviando Expedition Pass:', error);
+    try {
+      const sb = getEmailLogClient();
+      if (sb) {
+        await sb.from('notification_logs').insert({
+          adventurer_id: null,
+          type: logType,
+          template: logTemplate,
+          status: 'failed',
+        });
+      }
+    } catch (_) {}
     return { success: false, error: error.message };
   }
 };
