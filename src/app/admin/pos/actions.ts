@@ -219,6 +219,7 @@ export async function createPOSSale(payload: POSSalePayload): Promise<{
   const fullName = `${payload.adventurer.first_name} ${payload.adventurer.last_name}`.trim();
   const isFullyPaid = payload.balance <= 0;
   const paymentStatus = isFullyPaid ? 'completed' : payload.paid_amount > 0 ? 'partial' : 'pending';
+  let createdBookingId: string | null = null;
 
   try {
     // =========================================================================
@@ -307,7 +308,7 @@ export async function createPOSSale(payload: POSSalePayload): Promise<{
         total_price: payload.total_amount,
         amount_paid: payload.paid_amount,
         payment_status: isFullyPaid ? 'paid' : payload.paid_amount > 0 ? 'partial' : 'pending',
-        route_requested: payload.expedition.title,
+        route_requested: `${payload.expedition.title}${payload.pax_count > 1 ? ` (${payload.pax_count} pax)` : ''}`,
         requested_date: payload.scheduled_date,
         status: 'confirmed',
         booking_date: new Date().toISOString()
@@ -319,15 +320,17 @@ export async function createPOSSale(payload: POSSalePayload): Promise<{
       console.error('Error inserting booking:', bookingErr);
     }
     const bookingId = bookingData?.id || null;
+    createdBookingId = bookingId;
 
     // =========================================================================
     // PASO D: Insertar en sales_ledger (PLANILLA DE VENTAS / LIBRO MAYOR)
+    // Nota: sales_ledger.adventurer_id tiene FK legacy a public.adventurers, vinculamos vía booking_id
     // =========================================================================
     const { error: saleErr } = await supabase
       .from('sales_ledger')
       .insert({
         internal_id: internalId,
-        adventurer_id: advId,
+        adventurer_id: null,
         booking_id: bookingId,
         total_amount: payload.total_amount,
         paid_amount: payload.paid_amount,
@@ -387,6 +390,7 @@ export async function createPOSSale(payload: POSSalePayload): Promise<{
   let emailSent = false;
   if (payload.adventurer.email && payload.adventurer.email.includes('@')) {
     try {
+      const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.santiagohiking.com';
       const emailRes = await sendExpeditionTicketEmail({
         to: payload.adventurer.email,
         name: payload.adventurer.first_name,
@@ -396,7 +400,8 @@ export async function createPOSSale(payload: POSSalePayload): Promise<{
         meetingTime: payload.meeting_time,
         totalPaid: `$${payload.paid_amount.toLocaleString('es-CL')} CLP`,
         ticketId: internalId,
-        whatsappLink: `https://wa.me/56984021940?text=${encodeURIComponent(whatsappMessage)}`
+        whatsappLink: `https://wa.me/56984021940?text=${encodeURIComponent(whatsappMessage)}`,
+        checkinLink: createdBookingId ? `${siteUrl}/check-in/${createdBookingId}` : `${siteUrl}/check-in`
       });
       emailSent = emailRes.success;
     } catch (e) {

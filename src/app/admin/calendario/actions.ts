@@ -28,6 +28,7 @@ export async function getDepartures() {
             adventures_catalog (title, category, min_pax, max_pax, duration_days),
             bookings (
                 id,
+                route_requested,
                 total_price,
                 amount_paid,
                 payment_status,

@@ -382,7 +382,7 @@ export const sendLuxuryPassEmail = async (
 
   try {
     const info = await transporter.sendMail({
-      from: `"Expedition Pass - Santiago Hiking" <${fromAddress}>`,
+      from: EMAIL_SENDERS.booking,
       to,
       subject: subject || 'Tu Expedition Pass Oficial - Santiago Hiking',
       html,
@@ -502,10 +502,18 @@ export const sendExpeditionTicketEmail = async (payload: {
   totalPaid: string;
   ticketId: string;
   whatsappLink: string;
+  checkinLink?: string;
 }) => {
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.santiagohiking.com';
   const shortTicketId = payload.ticketId.includes('-') 
     ? payload.ticketId.split('-').pop()?.toUpperCase() || payload.ticketId.slice(0, 8).toUpperCase()
     : payload.ticketId.slice(0, 8).toUpperCase();
+
+  const resolvedCheckinLink =
+    payload.checkinLink ||
+    (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(payload.ticketId)
+      ? `${siteUrl}/check-in/${payload.ticketId}`
+      : `${siteUrl}/check-in`);
 
   const html = loadTemplate('expedition_ticket.html', {
     NAME: payload.name || 'Aventurero',
@@ -516,7 +524,8 @@ export const sendExpeditionTicketEmail = async (payload: {
     TOTAL_PAID: payload.totalPaid || '$0 CLP',
     TICKET_ID: payload.ticketId || `SH-${Date.now()}`,
     TICKET_SHORT_ID: shortTicketId,
-    WHATSAPP_LINK: payload.whatsappLink || 'https://wa.me/56984021940'
+    WHATSAPP_LINK: payload.whatsappLink || 'https://wa.me/56984021940',
+    CHECKIN_LINK: resolvedCheckinLink,
   });
 
   if (!html) throw new Error('Plantilla expedition_ticket.html no encontrada');

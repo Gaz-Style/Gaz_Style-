@@ -6,6 +6,7 @@ import {
   Trash2, User, Phone, Heart, Users, Search
 } from 'lucide-react';
 import { createAdventurer, markWaiverSigned, deleteAdventurer } from './actions';
+import { stripCsaJsonMarker } from '@/lib/socorro-andino';
 
 const BLOOD_TYPES = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
@@ -201,10 +202,10 @@ export default function CRMClient({ adventurers: initial }: { adventurers: any[]
                 <Field label="Teléfono" value={selected.phone} />
               </Section>
 
-              <Section title="Ficha Médica Crítica" icon={<Heart className="w-4 h-4 text-red-500" />}>
+              <Section title="Ficha Médica Crítica (Socorro Andino)" icon={<Heart className="w-4 h-4 text-red-500" />}>
                 <Field label="Tipo de Sangre" value={selected.blood_type} accent="red" />
                 <Field label="Alergias Severas" value={selected.severe_allergies} accent={selected.severe_allergies !== 'Ninguna' ? 'orange' : undefined} />
-                <Field label="Condiciones Médicas" value={selected.medical_conditions || 'Ninguna'} />
+                <Field label="Ficha CSA / Condiciones" value={stripCsaJsonMarker(selected.medical_conditions) || 'Ninguna'} />
               </Section>
 
               <Section title="Contacto de Emergencia" icon={<AlertTriangle className="w-4 h-4 text-orange-500" />}>

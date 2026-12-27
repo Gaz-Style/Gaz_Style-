@@ -11,6 +11,8 @@ async function getDashboardData() {
         { auth: { autoRefreshToken: false, persistSession: false } }
     );
 
+    const todayStr = new Date().toISOString().split('T')[0];
+
     const [
         { count: totalAdventurers },
         { count: totalRoutes },
@@ -21,13 +23,18 @@ async function getDashboardData() {
     ] = await Promise.all([
         supabase.from('crm_adventurers').select('*', { count: 'exact', head: true }),
         supabase.from('adventures_catalog').select('*', { count: 'exact', head: true }).eq('is_active', true),
-        supabase.from('agenda_departures').select('*, adventures_catalog(title, category)').order('start_date', { ascending: true }),
+        supabase
+            .from('agenda_departures')
+            .select('*, adventures_catalog(title, category)')
+            .gte('start_date', todayStr)
+            .in('status', ['scheduled', 'confirmed'])
+            .order('start_date', { ascending: true }),
         supabase.from('bookings').select('total_price, amount_paid, payment_status'),
         supabase.from('general_expenses').select('amount'),
         supabase.from('payroll').select('net_pay').eq('status', 'paid'),
     ]);
 
-    const upcomingDepartures = (departures || []).filter(d => d.status === 'scheduled' || d.status === 'confirmed');
+    const upcomingDepartures = departures || [];
     const totalRevenue = (bookings || []).reduce((acc, b) => acc + Number(b.amount_paid), 0);
     const totalExpenses = (expenses || []).reduce((acc, e) => acc + Number(e.amount), 0);
     const totalPayroll = (payroll || []).reduce((acc, p) => acc + Number(p.net_pay), 0);

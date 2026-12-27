@@ -99,9 +99,55 @@ export async function createBookingWithMercadoPago(formData: {
     const total = Math.max(0, subtotal - discount);
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(formData.departure_id);
     let validDepId: string | null = null;
+    let departureStartDate: string | null = null;
+    let currentDepPax = 0;
     if (isUuid) {
-        const { data: dep } = await supabase.from('agenda_departures').select('id').eq('id', formData.departure_id).single();
-        if (dep) validDepId = dep.id;
+        const { data: dep } = await supabase
+            .from('agenda_departures')
+            .select('id, start_date, current_pax')
+            .eq('id', formData.departure_id)
+            .single();
+        if (dep) {
+            validDepId = dep.id;
+            departureStartDate = dep.start_date || null;
+            currentDepPax = Number(dep.current_pax || 0);
+        }
+    }
+
+    // Construir etiqueta completa con cupos y acompañantes para no perder datos en el checkout
+    const companionNames = (formData.additional_participants || [])
+        .map(p => `${p.first_name || ''} ${p.last_name || ''}`.trim())
+        .filter(Boolean);
+    const paxLabel = formData.pax_count > 1 ? ` (${formData.pax_count} pax)` : '';
+    const companionSuffix = companionNames.length > 0 ? ` · Acompañantes: ${companionNames.join(', ')}` : '';
+    const routeRequestedLabel = `${formData.adventure_title}${paxLabel}${companionSuffix}`;
+
+    // Si algún acompañante ingresó correo válido, asegurarlo también en el CRM
+    if (formData.additional_participants && formData.additional_participants.length > 0) {
+        for (const companion of formData.additional_participants) {
+            const compEmail = companion.email?.trim().toLowerCase();
+            if (compEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(compEmail)) {
+                try {
+                    const { data: existingComp } = await supabase
+                        .from('crm_adventurers')
+                        .select('id')
+                        .eq('email', compEmail)
+                        .maybeSingle();
+                    if (!existingComp) {
+                        await supabase.from('crm_adventurers').insert({
+                            first_name: (companion.first_name || 'Acompañante').trim(),
+                            last_name: (companion.last_name || '').trim(),
+                            email: compEmail,
+                            phone: formData.phone,
+                            mountain_experience_level: 'Principiante',
+                            waiver_signed: false,
+                        });
+                    }
+                } catch (compErr) {
+                    console.warn('No se pudo pre-registrar acompañante en CRM:', compErr);
+                }
+            }
+        }
     }
 
     // CASO ESPECIAL: CUPÓN 100% GRATIS O PREMIO (Total $0)
@@ -109,11 +155,13 @@ export async function createBookingWithMercadoPago(formData: {
     if (total <= 0) {
         let bookingId: string = `bk_${Date.now()}`;
         try {
-            const { data: booking } = await supabase
+            const { data: booking, error: freeBookingErr } = await supabase
                 .from('bookings')
                 .insert({
                     departure_id: validDepId,
                     adventurer_id: adventurerId,
+                    route_requested: routeRequestedLabel,
+                    requested_date: departureStartDate,
                     total_price: 0,
                     amount_paid: 0,
                     payment_status: 'paid',
@@ -124,48 +172,51 @@ export async function createBookingWithMercadoPago(formData: {
                 .select('id')
                 .single();
 
+            if (freeBookingErr) console.error('Error creating free booking:', freeBookingErr);
             if (booking?.id) bookingId = booking.id;
 
-            // Incrementar current_pax en la salida
+            // Incrementar current_pax en la salida con los cupos reales
             if (validDepId) {
-                const { count } = await supabase
-                    .from('bookings')
-                    .select('*', { count: 'exact', head: true })
-                    .eq('departure_id', validDepId);
-                
                 await supabase
                     .from('agenda_departures')
-                    .update({ current_pax: count || formData.pax_count })
+                    .update({
+                        current_pax: currentDepPax + Number(formData.pax_count || 1),
+                        status: 'confirmed',
+                    })
                     .eq('id', validDepId);
             }
 
             // Registrar en sales_ledger como canje promocional / sorteo
-            await supabase.from('sales_ledger').insert({
+            // Nota: sales_ledger.adventurer_id tiene FK legacy a public.adventurers, por lo que vinculamos vía booking_id
+            const { error: promoLedgerErr } = await supabase.from('sales_ledger').insert({
                 internal_id: `SH-PROMO-${Date.now().toString().slice(-6)}`,
-                adventurer_id: adventurerId,
+                adventurer_id: null,
                 booking_id: bookingId,
                 total_amount: 0,
                 paid_amount: 0,
                 status: 'completed',
                 payment_method: 'free_promotional'
             });
+            if (promoLedgerErr) console.error('Error inserting free promo into sales_ledger:', promoLedgerErr);
 
             // Enviar Expedition Pass por correo automáticamente
             await sendExpeditionTicketEmail({
                 to: formData.email,
                 name: formData.first_name,
                 adventureTitle: formData.adventure_title,
-                departureDate: 'Fecha confirmada por sorteo',
+                departureDate: departureStartDate || 'Fecha confirmada por sorteo',
                 meetingPoint: 'Punto oficial de cordada Santiago Hiking',
                 meetingTime: '08:00 hrs',
                 totalPaid: '$0 CLP (Ganador Sorteo / Premio)',
                 ticketId: bookingId,
-                whatsappLink: 'https://wa.me/56984021940'
+                whatsappLink: 'https://wa.me/56984021940',
+                checkinLink: `${base_url}/check-in/${bookingId}`
             });
 
             revalidatePath('/admin/calendario');
             revalidatePath('/admin/sales');
             revalidatePath('/admin/operaciones');
+            revalidatePath('/admin');
         } catch (e) {
             console.warn('Error confirming free booking:', e);
         }
@@ -180,18 +231,24 @@ export async function createBookingWithMercadoPago(formData: {
     // CASO NORMAL: Pago con MercadoPago (> $0 CLP)
     let bookingId: string = `bk_${Date.now()}`;
     try {
-        const { data: booking } = await supabase
+        const { data: booking, error: bookingInsertErr } = await supabase
             .from('bookings')
             .insert({
                 departure_id: validDepId,
                 adventurer_id: adventurerId,
+                route_requested: routeRequestedLabel,
+                requested_date: departureStartDate,
                 total_price: total,
                 amount_paid: 0,
                 payment_status: 'pending',
+                status: 'lead',
             })
             .select('id')
             .single();
 
+        if (bookingInsertErr) {
+            console.error('Error inserting pending booking:', bookingInsertErr);
+        }
         if (booking?.id) {
             bookingId = booking.id;
         }

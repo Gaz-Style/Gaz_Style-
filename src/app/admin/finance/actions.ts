@@ -28,7 +28,9 @@ export async function getFinancialSummary() {
 
     const totalExpenses = expenses.reduce((acc, e) => acc + Number(e.amount), 0);
     const totalPayroll = payroll.filter(p => p.status === 'paid').reduce((acc, p) => acc + Number(p.net_pay), 0);
-    const totalIncome = generalIncome.reduce((acc, i) => acc + Number(i.amount), 0);
+    // Excluir ingresos de categoría 'Reserva Tour' para no duplicar lo ya contabilizado en bookings.amount_paid
+    const otherIncome = generalIncome.filter(i => i.category !== 'Reserva Tour');
+    const totalIncome = otherIncome.reduce((acc, i) => acc + Number(i.amount), 0);
     const totalBookingRevenue = bookings.reduce((acc, b) => acc + Number(b.amount_paid), 0);
     const totalRevenue = totalIncome + totalBookingRevenue;
     const totalCosts = totalExpenses + totalPayroll;

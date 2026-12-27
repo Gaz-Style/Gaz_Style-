@@ -19,7 +19,7 @@ export default async function OperacionesPage() {
         .from('agenda_departures')
         .select(`
             *,
-            adventures_catalog (title, category)
+            adventures_catalog (title, category, max_pax)
         `)
         .in('status', ['scheduled', 'confirmed'])
         .gte('start_date', new Date().toISOString().split('T')[0])

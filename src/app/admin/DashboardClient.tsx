@@ -102,9 +102,9 @@ export default function DashboardClient({ data }: { data: any }) {
                 return (
                   <div key={dep.id} className="bg-slate-900 border border-slate-800 rounded-xl p-5 flex items-center gap-6 hover:border-slate-700 transition-colors">
                     <div className="text-center min-w-[60px]">
-                      <p suppressHydrationWarning className="text-2xl font-black text-white">{new Date(dep.start_date).getDate()}</p>
+                      <p suppressHydrationWarning className="text-2xl font-black text-white">{new Date(`${dep.start_date}T12:00:00Z`).getUTCDate()}</p>
                       <p suppressHydrationWarning className="text-[10px] font-semibold text-blue-500 uppercase">
-                        {new Date(dep.start_date).toLocaleString('es-ES', { month: 'short' })}
+                        {new Date(`${dep.start_date}T12:00:00Z`).toLocaleString('es-ES', { timeZone: 'UTC', month: 'short' })}
                       </p>
                     </div>
                     <div className="flex-grow">

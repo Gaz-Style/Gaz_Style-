@@ -88,8 +88,11 @@ export default function CalendarClient({
 
 
 
-  // Vista actual del Calendario
-  const [currentDate, setCurrentDate] = useState(() => new Date(2026, 9, 1)); // Octubre 2026 (mes 9 es Octubre)
+  // Vista actual del Calendario (siempre inicia en el mes en curso)
+  const [currentDate, setCurrentDate] = useState(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  });
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [selectedDayActivities, setSelectedDayActivities] = useState<{ date: string; items: any[] } | null>(null);
 
@@ -372,8 +375,10 @@ export default function CalendarClient({
                 {selectedDayActivities.items.map(dep => {
                   const adv = dep.adventures_catalog;
                   if (!adv) return null;
-                  const bookings: any[] = dep.bookings || [];
-                  const confirmedPax = bookings.length;
+                  const bookings: any[] = (dep.bookings || []).filter(
+                    (b: any) => b.payment_status !== 'failed' && b.status !== 'cancelled'
+                  );
+                  const confirmedPax = Math.max(Number(dep.current_pax || 0), bookings.length);
 
                   return (
                     <div key={dep.id} className="p-4 rounded-xl bg-stone-950 border border-stone-800 space-y-4">
@@ -481,6 +486,11 @@ export default function CalendarClient({
                                       <div className="text-[11px] font-mono text-stone-500 flex items-center gap-1">
                                         <ShieldAlert className="w-3 h-3 text-amber-500/70" />
                                         SOS: {advr.emergency_contact_name} {advr.emergency_contact_phone ? `(${advr.emergency_contact_phone})` : ''}
+                                      </div>
+                                    )}
+                                    {booking.route_requested && (
+                                      <div className="text-[11px] font-mono text-amber-400/90">
+                                        {booking.route_requested}
                                       </div>
                                     )}
                                   </div>

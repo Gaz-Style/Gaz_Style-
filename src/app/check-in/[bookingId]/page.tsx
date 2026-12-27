@@ -4,6 +4,8 @@ import { Mountain } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 
+export const dynamic = 'force-dynamic';
+
 export default async function CheckInPage({ params }: { params: Promise<{ bookingId: string }> }) {
     const { bookingId } = await params;
     const booking = await getBookingForCheckIn(bookingId);

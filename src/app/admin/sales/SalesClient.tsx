@@ -251,10 +251,12 @@ export default function SalesClient({ initialSales }: SalesClientProps) {
               className="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-300 focus:outline-none focus:border-emerald-500"
             >
               <option value="todos">Todos los Medios de Pago</option>
+              <option value="mercadopago">MercadoPago Online</option>
               <option value="card_pos">Tarjeta POS Físico</option>
               <option value="transfer">Transferencia Bancaria</option>
               <option value="cash">Efectivo en Caja</option>
               <option value="mixed">Pago Mixto</option>
+              <option value="free_promotional">Canje / Cortesía</option>
             </select>
           </div>
 

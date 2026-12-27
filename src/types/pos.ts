@@ -22,7 +22,7 @@ export interface ExpeditionOption {
   difficulty: string;
 }
 
-export type PaymentMethodType = 'cash' | 'transfer' | 'card_pos' | 'webpay' | 'mixed';
+export type PaymentMethodType = 'cash' | 'transfer' | 'card_pos' | 'webpay' | 'mercadopago' | 'free_promotional' | 'mixed';
 export type PaymentPlanType = 'total' | 'deposit_50' | 'on_site';
 
 export interface POSSalePayload {

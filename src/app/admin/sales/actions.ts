@@ -13,6 +13,17 @@ function getAdminClient() {
   );
 }
 
+function parsePaxCount(routeRequested?: string | null, totalAmount?: number, basePrice?: number | null): number {
+  if (routeRequested) {
+    const match = routeRequested.match(/\((\d+)\s*pax/i) || routeRequested.match(/(\d+)\s*pax/i);
+    if (match && Number(match[1]) > 0) return Number(match[1]);
+  }
+  if (totalAmount && basePrice && Number(basePrice) > 0 && totalAmount >= Number(basePrice)) {
+    return Math.max(1, Math.round(totalAmount / Number(basePrice)));
+  }
+  return 1;
+}
+
 export async function getSalesLedger(): Promise<SaleLedgerRecord[]> {
   try {
     const supabase = getAdminClient();
@@ -36,46 +47,63 @@ export async function getSalesLedger(): Promise<SaleLedgerRecord[]> {
           amount_paid,
           payment_status,
           crm_adventurers (
+            id,
             first_name,
             last_name,
             phone,
             email
           ),
-          adventurers (
-            full_name,
-            phone,
-            email
+          agenda_departures (
+            start_date,
+            adventures_catalog (
+              title,
+              base_price
+            )
           )
         )
       `)
       .order('created_at', { ascending: false });
 
+    if (error) {
+      console.error('Error fetching sales_ledger:', error.message);
+    }
+
     if (!error && data && data.length > 0) {
       return data.map((item: any) => {
         const booking = Array.isArray(item.bookings) ? item.bookings[0] : item.bookings;
-        const crmAdv = booking?.crm_adventurers ? (Array.isArray(booking.crm_adventurers) ? booking.crm_adventurers[0] : booking.crm_adventurers) : null;
-        const adv = booking?.adventurers ? (Array.isArray(booking.adventurers) ? booking.adventurers[0] : booking.adventurers) : null;
+        const crmAdv = booking?.crm_adventurers
+          ? (Array.isArray(booking.crm_adventurers) ? booking.crm_adventurers[0] : booking.crm_adventurers)
+          : null;
+        const dep = booking?.agenda_departures
+          ? (Array.isArray(booking.agenda_departures) ? booking.agenda_departures[0] : booking.agenda_departures)
+          : null;
+        const catalog = dep?.adventures_catalog
+          ? (Array.isArray(dep.adventures_catalog) ? dep.adventures_catalog[0] : dep.adventures_catalog)
+          : null;
 
         const customerName = crmAdv
           ? `${crmAdv.first_name || ''} ${crmAdv.last_name || ''}`.trim()
-          : adv?.full_name || 'Aventurero';
-        const customerPhone = crmAdv?.phone || adv?.phone || '—';
-        const customerEmail = crmAdv?.email || adv?.email || '';
+          : 'Aventurero';
+        const customerPhone = crmAdv?.phone || '—';
+        const customerEmail = crmAdv?.email || '';
 
         const totalAmount = Number(item.total_amount || 0);
         const paidAmount = Number(item.paid_amount || 0);
         const balance = Math.max(0, totalAmount - paidAmount);
+        const expeditionTitle = booking?.route_requested || catalog?.title || 'Expedición Cordillera';
+        const scheduledDate = booking?.requested_date || dep?.start_date || item.created_at.slice(0, 10);
+        const paxCount = parsePaxCount(booking?.route_requested, totalAmount, catalog?.base_price);
 
         return {
           id: item.id,
           internal_id: item.internal_id || `SH-${item.id.slice(0, 8)}`,
-          adventurer_id: item.adventurer_id,
+          adventurer_id: crmAdv?.id || item.adventurer_id,
           customer_name: customerName,
           customer_phone: customerPhone,
           customer_email: customerEmail,
-          expedition_title: booking?.route_requested || 'Expedición Cordillera',
-          scheduled_date: booking?.requested_date || item.created_at.slice(0, 10),
-          pax_count: 1,
+          expedition_title: expeditionTitle,
+          scheduled_date: scheduledDate,
+          pax_count: paxCount,
           total_amount: totalAmount,
           paid_amount: paidAmount,
           balance: balance,
