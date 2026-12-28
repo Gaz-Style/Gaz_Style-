@@ -1,5 +1,220 @@
 export type GuideLang = 'es' | 'en';
 
+export interface ItineraryStop {
+  time: string;
+  phase: 'transport' | 'park' | 'trail' | 'break';
+  title: Record<GuideLang, string>;
+  location: Record<GuideLang, string>;
+  detail: Record<GuideLang, string>;
+}
+
+export const ITINERARY_BY_MODE: Record<'mina' | 'summit', ItineraryStop[]> = {
+  mina: [
+    {
+      time: '06:45',
+      phase: 'transport',
+      title: { es: 'Pick-up privado en tu hotel en Santiago', en: 'Private hotel pick-up in Santiago' },
+      location: { es: 'Lobby de tu hotel (Santiago)', en: 'Your hotel lobby (Santiago)' },
+      detail: {
+        es: 'Encuentro con el líder de cordada, revisión rápida de pasaporte/ID físico, agua y calzado. Salida hacia la Región de Valparaíso cruzando Cuesta La Dormida.',
+        en: 'Meet your mountain leader, quick check of physical passport/ID, water, and footwear. Scenic drive toward the Valparaíso Region via Cuesta La Dormida.',
+      },
+    },
+    {
+      time: '07:35',
+      phase: 'break',
+      title: { es: 'Parada técnica en ruta (15 min)', en: 'En-route restroom & stretch stop (15 min)' },
+      location: { es: 'Estación de servicio en ruta (acceso Til Til / Olmué)', en: 'Highway service station (Til Til / Olmué route)' },
+      detail: {
+        es: 'Baños, estiramiento breve y última oportunidad para ajustar mochila o sumar agua antes de llegar al parque.',
+        en: 'Restrooms, quick stretch, and final chance to adjust your daypack or grab extra water before entering the park.',
+      },
+    },
+    {
+      time: '08:30',
+      phase: 'park',
+      title: { es: 'Llegada e ingreso CONAF — Sector Granizo (420 m)', en: 'CONAF check-in — Granizo Sector (420 m)' },
+      location: { es: 'Portería CONAF Granizo, Olmué', en: 'CONAF Granizo Ranger Station, Olmué' },
+      detail: {
+        es: 'Control de pases digitales y pasaportes con guardaparques, entrega de bastones de trekking y briefing de seguridad de 5 minutos.',
+        en: 'Digital pass & passport check with park rangers, trekking pole fitting, and a 5-minute rope-team safety briefing.',
+      },
+    },
+    {
+      time: '08:45',
+      phase: 'trail',
+      title: { es: 'Inicio del ascenso — Sendero El Andinista', en: 'Trailhead departure — El Andinista Trail' },
+      location: { es: 'Bosque Esclerófilo Nativo (420 m → 1.265 m)', en: 'Native Sclerophyllous Forest (420 m → 1,265 m)' },
+      detail: {
+        es: 'Ascenso sostenido bajo sombra matinal con paradas interpretativas sobre la Reserva de la Biósfera UNESCO, boldo, quillay, litre y fauna local.',
+        en: 'Steady morning climb under forest canopy with interpretive stops covering the UNESCO Biosphere Reserve, boldo, quillay, litre, and native wildlife.',
+      },
+    },
+    {
+      time: '11:15',
+      phase: 'trail',
+      title: { es: 'Mina La Pronosticada (1.265 m · Km 5)', en: 'La Pronosticada Historic Mine (1,265 m · Km 5)' },
+      location: { es: 'Mirador Valle de Olmué & Piques Históricos', en: 'Olmué Valley Overlook & 19th-Century Mine' },
+      detail: {
+        es: 'Descanso principal (~45–60 min): box lunch frío de expedición, electrolitos, relato histórico de Charles Darwin (1834) y sesión de fotos panorámicas.',
+        en: 'Main summit-style break (~45–60 min): cold expedition box lunch, electrolytes, Charles Darwin’s 1834 story, and panoramic photography.',
+      },
+    },
+    {
+      time: '12:15',
+      phase: 'trail',
+      title: { es: 'Descenso controlado hacia portería', en: 'Controlled descent back to trailhead' },
+      location: { es: 'Sendero El Andinista (1.265 m → 420 m)', en: 'El Andinista Trail (1,265 m → 420 m)' },
+      detail: {
+        es: 'Ajuste de bastones para proteger rodillas, pausas breves de hidratación y observación de lagartijas y aves en las zonas soleadas.',
+        en: 'Extend trekking poles to protect knees, short hydration stops, and wildlife spotting along sun-warmed boulders.',
+      },
+    },
+    {
+      time: '14:20',
+      phase: 'park',
+      title: { es: 'Salida del Parque Nacional y recuperación', en: 'Park exit & post-hike recovery' },
+      location: { es: 'Portería Granizo — Vehículo privado', en: 'Granizo Gate — Private vehicle' },
+      detail: {
+        es: 'Cierre de registro con guardaparques, bebidas frías/isotónicas esperándote en el vehículo y cambio cómodo de calzado.',
+        en: 'Sign out with rangers, chilled recovery drinks waiting in the vehicle, and time to change into comfortable shoes.',
+      },
+    },
+    {
+      time: '14:45',
+      phase: 'break',
+      title: { es: 'Parada opcional de cierre en Olmué (30–45 min)', en: 'Optional local closing stop in Olmué (30–45 min)' },
+      location: { es: 'Valle de Olmué', en: 'Olmué Valley' },
+      detail: {
+        es: 'Tercer Tiempo de cordada: pausa para baños, hidratación fresca o comida tradicional chilena del valle antes de cruzar de regreso a Santiago.',
+        en: 'Team celebration stop: restrooms, cold refreshments, or optional traditional Chilean local food before the drive back to Santiago.',
+      },
+    },
+    {
+      time: '17:15',
+      phase: 'transport',
+      title: { es: 'Drop-off en tu hotel en Santiago', en: 'Hotel drop-off in Santiago' },
+      location: { es: 'Lobby de tu hotel (17:15 – 17:30 hrs aprox.)', en: 'Your hotel lobby (~5:15 – 5:30 PM)' },
+      detail: {
+        es: 'Llegada puerta a puerta a tu alojamiento. Luego te enviamos el álbum de fotos de la expedición.',
+        en: 'Door-to-door arrival back at your hotel, followed by your expedition photo gallery.',
+      },
+    },
+  ],
+  summit: [
+    {
+      time: '06:00',
+      phase: 'transport',
+      title: { es: 'Pick-up privado puntual en tu hotel', en: 'Punctual private hotel pick-up in Santiago' },
+      location: { es: 'Lobby de tu hotel (Santiago)', en: 'Your hotel lobby (Santiago)' },
+      detail: {
+        es: 'Salida temprana obligatoria (CONAF cierra ingreso a Cumbre a las 09:00 AM exactas). Chequeo de pasaporte físico, 2,5–3 L de agua y calzado.',
+        en: 'Mandatory early start (CONAF enforces a strict 09:00 AM summit entry cutoff). Quick check of physical passport, 2.5–3 L water, and boots.',
+      },
+    },
+    {
+      time: '06:55',
+      phase: 'break',
+      title: { es: 'Parada técnica en ruta (15 min)', en: 'En-route restroom stop (15 min)' },
+      location: { es: 'Estación de servicio en ruta (Til Til / Olmué)', en: 'Highway service station (Til Til / Olmué)' },
+      detail: {
+        es: 'Baños y ajuste final de equipo antes de subir a Portería Granizo.',
+        en: 'Restrooms and final pack check before climbing to Granizo Ranger Station.',
+      },
+    },
+    {
+      time: '08:05',
+      phase: 'park',
+      title: { es: 'Ingreso CONAF — Ticket Sendero Cumbre (420 m)', en: 'CONAF check-in — Summit Trail Pass (420 m)' },
+      location: { es: 'Portería CONAF Granizo, Olmué', en: 'CONAF Granizo Ranger Station, Olmué' },
+      detail: {
+        es: 'Registro oficial con cédula/pasaporte antes del cierre de las 09:00 AM, entrega de bastones y briefing de tiempos de corte.',
+        en: 'Official ranger registration with passport/ID well before the 09:00 AM cutoff, trekking pole fitting, and turnaround briefing.',
+      },
+    },
+    {
+      time: '08:25',
+      phase: 'trail',
+      title: { es: 'Inicio del ascenso — Bosque Esclerófilo', en: 'Start ascent — Sclerophyllous Forest' },
+      location: { es: 'Sendero El Andinista (Km 0 → Km 5)', en: 'El Andinista Trail (Km 0 → Km 5)' },
+      detail: {
+        es: 'Ritmo constante aprovechando la sombra matinal y temperaturas frescas antes de los 1.200 m.',
+        en: 'Steady rhythm taking advantage of cool morning shade before crossing 1,200 m.',
+      },
+    },
+    {
+      time: '10:50',
+      phase: 'trail',
+      title: { es: 'Mina La Pronosticada — Control CONAF (1.265 m)', en: 'La Pronosticada Mine — CONAF Cutoff (1,265 m)' },
+      location: { es: 'Sector La Mina (Km 5)', en: 'La Mina Sector (Km 5)' },
+      detail: {
+        es: 'Cruce holgado antes del corte de las 12:00 hrs. Pausa de 15–20 min para electrolitos, snack energético y chequeo físico del grupo.',
+        en: 'Clear the 12:00 PM ranger cutoff with margin. 15–20 min break for electrolytes, energy snack, and team check-in.',
+      },
+    },
+    {
+      time: '12:35',
+      phase: 'trail',
+      title: { es: 'Robledal, La Gotera y Placa de Darwin (1.700 m)', en: 'Oak Forest, La Gotera & Darwin Plaque (1,700 m)' },
+      location: { es: 'Farellón Granítico Superior (Km 6.4)', en: 'Upper Granite Headwall (Km 6.4)' },
+      detail: {
+        es: 'Paso por el bosque relicto de Robles de Santiago y pausa histórica junto a la Placa de Charles Darwin antes del tramo técnico final.',
+        en: 'Climb through relict Santiago Oaks and pause at the Charles Darwin Plaque before the final rocky pitch.',
+      },
+    },
+    {
+      time: '13:15',
+      phase: 'trail',
+      title: { es: 'Cumbre Cerro La Campana (1.880 m · Km 7)', en: 'Cerro La Campana Summit (1,880 m · Km 7)' },
+      location: { es: 'Bloque Somital — Vista 360° Pacífico & Andes', en: 'Summit Block — 360° Pacific & Andes View' },
+      detail: {
+        es: 'Celebración de cumbre, box lunch frío, cita de Darwin y fotos panorámicas hacia el Aconcagua y Valparaíso (máx. 30 min; descenso obligatorio 14:00 hrs).',
+        en: 'Summit celebration, cold box lunch, Darwin’s 1834 quote, and 360° views from the Pacific to Aconcagua (max 30 min; mandatory descent 2:00 PM).',
+      },
+    },
+    {
+      time: '13:50',
+      phase: 'trail',
+      title: { es: 'Descenso completo hasta Portería Granizo', en: 'Full descent back to Granizo Gate' },
+      location: { es: 'Sendero El Andinista (1.880 m → 420 m)', en: 'El Andinista Trail (1,880 m → 420 m)' },
+      detail: {
+        es: 'Descenso técnico con bastones y pausas controladas en La Mina para cuidar articulaciones e hidratación.',
+        en: 'Careful descent with trekking poles and controlled hydration pauses at La Mina to protect knees.',
+      },
+    },
+    {
+      time: '16:50',
+      phase: 'park',
+      title: { es: 'Salida del Parque Nacional (antes del cierre 17:00)', en: 'Park exit (before 5:00 PM closing)' },
+      location: { es: 'Portería Granizo — Vehículo privado', en: 'Granizo Gate — Private vehicle' },
+      detail: {
+        es: 'Registro de salida CONAF, bebidas frías esperándote en cooler y descanso de pies.',
+        en: 'Sign out with rangers, ice-cold drinks waiting in the cooler, and time to swap out hiking boots.',
+      },
+    },
+    {
+      time: '17:15',
+      phase: 'break',
+      title: { es: 'Parada técnica / recuperación en Olmué (25–30 min)', en: 'Recovery stop in Olmué (25–30 min)' },
+      location: { es: 'Olmué', en: 'Olmué' },
+      detail: {
+        es: 'Baños, snacks o refresco local antes de emprender el regreso por carretera a Santiago.',
+        en: 'Restrooms and local snacks/refreshments before the evening drive back to Santiago.',
+      },
+    },
+    {
+      time: '19:15',
+      phase: 'transport',
+      title: { es: 'Drop-off en tu hotel en Santiago', en: 'Hotel drop-off in Santiago' },
+      location: { es: 'Lobby de tu hotel (19:15 – 19:30 hrs aprox.)', en: 'Your hotel lobby (~7:15 – 7:30 PM)' },
+      detail: {
+        es: 'Llegada puerta a puerta a tu hotel. Fin de una jornada épica en la Cordillera de la Costa.',
+        en: 'Door-to-door drop-off at your hotel after an epic full day on Chile’s Coastal Range.',
+      },
+    },
+  ],
+};
+
 export interface MilestoneItem {
   id: string;
   altitude: string;

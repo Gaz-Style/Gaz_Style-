@@ -8,9 +8,9 @@ import {
   Mountain, Compass, Clock, TrendingUp, MapPin, ShieldAlert,
   Flame, Droplets, Radio, Leaf, CheckCircle2, Circle,
   AlertTriangle, Sparkles, MessageCircle, Printer, Globe,
-  Binoculars, TreePine, ArrowRight, Calendar, BookOpen
+  Binoculars, TreePine, ArrowRight, Calendar, BookOpen, Car, Flag
 } from 'lucide-react';
-import { GuideLang, MILESTONES, SPECIES, PACKING_ITEMS, SAFETY_TIPS } from './guideData';
+import { GuideLang, MILESTONES, SPECIES, PACKING_ITEMS, SAFETY_TIPS, ITINERARY_BY_MODE } from './guideData';
 
 const COPY = {
   es: {
@@ -34,6 +34,10 @@ const COPY = {
     modeSummitDesc: 'El gran desafío de la Cordillera de la Costa: cruza La Mina, el robledal relicto y la Placa de Darwin hasta los 1.880 m para ver el Pacífico y el Aconcagua al mismo tiempo.',
     modeSummitSpecs: '14 km I/V · +1.450 m · 7–9 hrs · Ticket Sendero Cumbre ($4.700 NAC / $8.900 EXT)',
     closedAlert: 'Importante CONAF: Parque cerrado los días LUNES · Documento de identidad o pasaporte físico obligatorio en portería · Descenso de cumbre a las 14:00 hrs.',
+    itineraryEyebrow: 'ITINERARIO PUERTA A PUERTA · HORA A HORA',
+    itineraryTitle: 'Cronograma Completo del Día',
+    itinerarySub: 'Desde el pick-up en tu hotel en Santiago, paradas técnicas de ida y vuelta, ingreso/salida de CONAF hasta el regreso puerta a puerta. Los horarios se ajustan dinámicamente según la modalidad seleccionada arriba.',
+    itineraryNote: 'Los horarios de caminata son estimados y se adaptan al ritmo real de la cordada, respetando siempre los horarios límite de CONAF.',
     milestonesEyebrow: 'RADIOGRAFÍA DEL SENDERO',
     milestonesTitle: 'Hitos del Ascenso Tramo a Tramo',
     milestonesSub: 'De los 420 m en portería hasta los 1.880 m en el bloque somital: así cambia el terreno, la vegetación y el horizonte.',
@@ -90,6 +94,10 @@ const COPY = {
     modeSummitDesc: 'The ultimate Coastal Range challenge: pass the Mine, relict Santiago Oak forest, and Darwin Plaque to reach 1,880 m with simultaneous views of the Pacific Ocean and Mt. Aconcagua.',
     modeSummitSpecs: '14 km RT (8.7 mi) · +1,450 m · 7–9 hrs · Summit Trail Ticket (CLP 4,700 LOC / 8,900 INT)',
     closedAlert: 'CONAF Mandatory Rules: Park CLOSED on MONDAYS · Physical Passport or ID required at entry · Mandatory summit turnaround at 2:00 PM.',
+    itineraryEyebrow: 'DOOR-TO-DOOR FULL-DAY TIMELINE',
+    itineraryTitle: 'Hour-by-Hour Expedition Itinerary',
+    itinerarySub: 'From hotel pick-up in Santiago, en-route stops on the way there and back, CONAF park entry/exit, to door-to-door drop-off. Automatically adapts to the trail mode selected above.',
+    itineraryNote: 'Trail timings are estimates adjusted to the group’s natural pace while always honoring strict CONAF park cutoff times.',
     milestonesEyebrow: 'TRAIL BREAKDOWN',
     milestonesTitle: 'Mile-by-Mile Ascent Milestones',
     milestonesSub: 'From 420 m at the ranger station to the 1,880 m granite summit block—watch the forest, geology, and horizon transform.',
@@ -151,6 +159,7 @@ export default function LaCampanaGuideClient() {
 
   const visibleSpecies = SPECIES.filter(s => speciesFilter === 'all' || s.category === speciesFilter);
   const visibleMilestones = routeMode === 'mina' ? MILESTONES.slice(0, 2) : MILESTONES;
+  const itineraryStops = ITINERARY_BY_MODE[routeMode];
 
   const renderTipIcon = (icon: string) => {
     const cls = 'w-5 h-5 text-amber-400 shrink-0';
@@ -359,6 +368,64 @@ export default function LaCampanaGuideClient() {
             <AlertTriangle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
             <p className="leading-relaxed font-medium">{t.closedAlert}</p>
           </div>
+        </section>
+
+        {/* ── 1B. FULL-DAY DOOR-TO-DOOR ITINERARY (HOUR BY HOUR) ── */}
+        <section className="space-y-8">
+          <div className="space-y-2">
+            <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-amber-400 font-bold flex items-center gap-2">
+              <Clock className="w-3.5 h-3.5" /> {t.itineraryEyebrow}
+            </span>
+            <h2 className="text-2xl sm:text-4xl font-black uppercase tracking-tight text-white">
+              {t.itineraryTitle}
+            </h2>
+            <p className="text-sm text-stone-400 max-w-3xl leading-relaxed">{t.itinerarySub}</p>
+          </div>
+
+          <div className="relative pl-6 sm:pl-8 border-l-2 border-amber-400/25 space-y-4">
+            {itineraryStops.map((stop, idx) => {
+              const phaseStyle =
+                stop.phase === 'transport'
+                  ? { dot: 'bg-sky-400 text-stone-950', badge: 'bg-sky-500/15 text-sky-300 border-sky-500/30', Icon: Car }
+                  : stop.phase === 'park'
+                  ? { dot: 'bg-emerald-400 text-stone-950', badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30', Icon: Flag }
+                  : stop.phase === 'break'
+                  ? { dot: 'bg-purple-400 text-stone-950', badge: 'bg-purple-500/15 text-purple-300 border-purple-500/30', Icon: Sparkles }
+                  : { dot: 'bg-amber-400 text-stone-950', badge: 'bg-amber-400/15 text-amber-300 border-amber-400/30', Icon: Mountain };
+              const PhaseIcon = phaseStyle.Icon;
+
+              return (
+                <div
+                  key={`${routeMode}-${idx}`}
+                  className="relative rounded-2xl bg-stone-900/70 border border-white/10 hover:border-amber-400/30 p-4 sm:p-5 transition-colors"
+                >
+                  <span className={`absolute -left-[35px] sm:-left-[43px] top-5 w-6 h-6 rounded-full flex items-center justify-center shadow ${phaseStyle.dot}`}>
+                    <PhaseIcon className="w-3.5 h-3.5" />
+                  </span>
+
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <span className={`px-2.5 py-0.5 rounded-full border font-mono text-xs font-black ${phaseStyle.badge}`}>
+                        {stop.time} hrs
+                      </span>
+                      <h3 className="text-base sm:text-lg font-bold text-white">
+                        {stop.title[lang]}
+                      </h3>
+                    </div>
+                    <span className="text-[11px] font-mono text-stone-400 flex items-center gap-1 shrink-0">
+                      <MapPin className="w-3 h-3 text-amber-400/80" /> {stop.location[lang]}
+                    </span>
+                  </div>
+
+                  <p className="text-xs sm:text-sm text-stone-300 font-light leading-relaxed">
+                    {stop.detail[lang]}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+
+          <p className="text-xs font-mono text-stone-500 italic">{t.itineraryNote}</p>
         </section>
 
         {/* ── 2. VISUAL TRAIL MILESTONES ── */}
