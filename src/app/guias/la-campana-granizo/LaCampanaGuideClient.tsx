@@ -8,9 +8,10 @@ import {
   Mountain, Compass, Clock, TrendingUp, MapPin, ShieldAlert,
   Flame, Droplets, Radio, Leaf, CheckCircle2, Circle,
   AlertTriangle, Sparkles, MessageCircle, Printer, Globe,
-  Binoculars, TreePine, ArrowRight, Calendar, BookOpen, Car, Flag
+  Binoculars, TreePine, ArrowRight, Calendar, BookOpen, Car, Flag,
+  UtensilsCrossed, ExternalLink, Building2
 } from 'lucide-react';
-import { GuideLang, MILESTONES, SPECIES, PACKING_ITEMS, SAFETY_TIPS, ITINERARY_BY_MODE } from './guideData';
+import { GuideLang, MILESTONES, SPECIES, PACKING_ITEMS, SAFETY_TIPS, ITINERARY_BY_MODE, CHILEAN_RESTAURANTS } from './guideData';
 
 const COPY = {
   es: {
@@ -38,6 +39,18 @@ const COPY = {
     itineraryTitle: 'Cronograma Completo del Día',
     itinerarySub: 'Desde el pick-up en tu hotel en Santiago, paradas técnicas de ida y vuelta, ingreso/salida de CONAF hasta el regreso puerta a puerta. Los horarios se ajustan dinámicamente según la modalidad seleccionada arriba.',
     itineraryNote: 'Los horarios de caminata son estimados y se adaptan al ritmo real de la cordada, respetando siempre los horarios límite de CONAF.',
+    conciergeBannerTitle: 'Itinerario Personalizado de tu Cordada',
+    conciergeHotelLabel: 'Pick-up & Drop-off',
+    conciergeDateLabel: 'Fecha Confirmada',
+    lunchEyebrow: 'GASTRONOMÍA TÍPICA CHILENA EN OLMUÉ · OPCIONAL',
+    lunchTitle: '3 Opciones de Almuerzo Típico Chileno',
+    lunchSub: 'Al salir del parque (~14:15 hrs) podemos detenernos a disfrutar auténtica cocina chilena del valle antes de regresar a Santiago. Esta parada es opcional y el consumo en restaurante corre por cuenta de cada participante.',
+    lunchNoStopNote: 'Si el grupo prefiere comer el box lunch incluido en la montaña y volver directo sin restaurante, llegamos al hotel cerca de las 16:15 hrs.',
+    lunchDishesLabel: 'Platos típicos recomendados:',
+    lunchMapBtn: 'Ver en Maps',
+    lunchPickBtn: 'Me tinca esta opción',
+    lunchPickedTag: 'Seleccionado',
+    lunchConfirmWa: 'Confirmar restaurante elegido con Gaz',
     milestonesEyebrow: 'RADIOGRAFÍA DEL SENDERO',
     milestonesTitle: 'Hitos del Ascenso Tramo a Tramo',
     milestonesSub: 'De los 420 m en portería hasta los 1.880 m en el bloque somital: así cambia el terreno, la vegetación y el horizonte.',
@@ -98,6 +111,18 @@ const COPY = {
     itineraryTitle: 'Hour-by-Hour Expedition Itinerary',
     itinerarySub: 'From hotel pick-up in Santiago, en-route stops on the way there and back, CONAF park entry/exit, to door-to-door drop-off. Automatically adapts to the trail mode selected above.',
     itineraryNote: 'Trail timings are estimates adjusted to the group’s natural pace while always honoring strict CONAF park cutoff times.',
+    conciergeBannerTitle: 'Your Personalized Rope-Team Itinerary',
+    conciergeHotelLabel: 'Pick-up & Drop-off',
+    conciergeDateLabel: 'Confirmed Date',
+    lunchEyebrow: 'TRADITIONAL CHILEAN CUISINE IN OLMUÉ · OPTIONAL',
+    lunchTitle: '3 Curated Traditional Chilean Lunch Options',
+    lunchSub: 'Right after exiting the park (~2:15 PM), you can choose to unwind over authentic Chilean country food before the drive back to Santiago. This restaurant stop is optional and at each participant’s own expense.',
+    lunchNoStopNote: 'Prefer to eat your included cold box lunch on the mountain and head straight back? We’ll drop you off at your hotel around 4:15 PM.',
+    lunchDishesLabel: 'Signature Chilean dishes:',
+    lunchMapBtn: 'Open Maps',
+    lunchPickBtn: 'Choose this spot',
+    lunchPickedTag: 'Selected',
+    lunchConfirmWa: 'Confirm lunch choice with Gaz',
     milestonesEyebrow: 'TRAIL BREAKDOWN',
     milestonesTitle: 'Mile-by-Mile Ascent Milestones',
     milestonesSub: 'From 420 m at the ranger station to the 1,880 m granite summit block—watch the forest, geology, and horizon transform.',
@@ -138,15 +163,21 @@ const COPY = {
 export default function LaCampanaGuideClient() {
   const searchParams = useSearchParams();
   const initialLang: GuideLang = searchParams.get('lang')?.toLowerCase() === 'en' ? 'en' : 'es';
+  const initialMode = searchParams.get('mode')?.toLowerCase() === 'mina' ? 'mina' : 'summit';
+  const customHotel = searchParams.get('hotel')?.trim() || '';
+  const customDate = searchParams.get('date')?.trim() || '';
 
   const [lang, setLang] = useState<GuideLang>(initialLang);
-  const [routeMode, setRouteMode] = useState<'summit' | 'mina'>('summit');
+  const [routeMode, setRouteMode] = useState<'summit' | 'mina'>(initialMode);
   const [speciesFilter, setSpeciesFilter] = useState<'all' | 'flora' | 'fauna'>('all');
   const [checkedGear, setCheckedGear] = useState<Record<string, boolean>>({});
+  const [selectedRestaurant, setSelectedRestaurant] = useState<string>('che-fabian');
 
   useEffect(() => {
     const q = searchParams.get('lang')?.toLowerCase();
     if (q === 'en' || q === 'es') setLang(q);
+    const m = searchParams.get('mode')?.toLowerCase();
+    if (m === 'mina' || m === 'summit') setRouteMode(m);
   }, [searchParams]);
 
   const t = COPY[lang];
@@ -371,7 +402,7 @@ export default function LaCampanaGuideClient() {
         </section>
 
         {/* ── 1B. FULL-DAY DOOR-TO-DOOR ITINERARY (HOUR BY HOUR) ── */}
-        <section className="space-y-8">
+        <section id="itinerario" className="space-y-8">
           <div className="space-y-2">
             <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-amber-400 font-bold flex items-center gap-2">
               <Clock className="w-3.5 h-3.5" /> {t.itineraryEyebrow}
@@ -381,6 +412,33 @@ export default function LaCampanaGuideClient() {
             </h2>
             <p className="text-sm text-stone-400 max-w-3xl leading-relaxed">{t.itinerarySub}</p>
           </div>
+
+          {(customHotel || customDate) && (
+            <div className="p-5 rounded-2xl bg-gradient-to-r from-amber-400/15 via-amber-500/5 to-stone-900 border border-amber-400/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-amber-300 font-bold block">
+                  ✦ {t.conciergeBannerTitle}
+                </span>
+                <div className="flex flex-wrap items-center gap-4 text-sm">
+                  {customDate && (
+                    <span className="inline-flex items-center gap-1.5 font-bold text-white">
+                      <Calendar className="w-4 h-4 text-amber-400" />
+                      <span className="text-stone-400 font-normal">{t.conciergeDateLabel}:</span> {customDate}
+                    </span>
+                  )}
+                  {customHotel && (
+                    <span className="inline-flex items-center gap-1.5 font-bold text-white">
+                      <Building2 className="w-4 h-4 text-amber-400" />
+                      <span className="text-stone-400 font-normal">{t.conciergeHotelLabel}:</span> {customHotel}
+                    </span>
+                  )}
+                </div>
+              </div>
+              <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-mono text-[11px] font-bold self-start sm:self-center">
+                {routeMode === 'mina' ? '06:30 → 18:00 hrs' : '06:00 → 19:15 hrs'}
+              </span>
+            </div>
+          )}
 
           <div className="relative pl-6 sm:pl-8 border-l-2 border-amber-400/25 space-y-4">
             {itineraryStops.map((stop, idx) => {
@@ -393,6 +451,9 @@ export default function LaCampanaGuideClient() {
                   ? { dot: 'bg-purple-400 text-stone-950', badge: 'bg-purple-500/15 text-purple-300 border-purple-500/30', Icon: Sparkles }
                   : { dot: 'bg-amber-400 text-stone-950', badge: 'bg-amber-400/15 text-amber-300 border-amber-400/30', Icon: Mountain };
               const PhaseIcon = phaseStyle.Icon;
+
+              const isHotelStop = stop.phase === 'transport' && Boolean(customHotel);
+              const displayLocation = isHotelStop ? `${customHotel} (${stop.time} hrs)` : stop.location[lang];
 
               return (
                 <div
@@ -413,7 +474,7 @@ export default function LaCampanaGuideClient() {
                       </h3>
                     </div>
                     <span className="text-[11px] font-mono text-stone-400 flex items-center gap-1 shrink-0">
-                      <MapPin className="w-3 h-3 text-amber-400/80" /> {stop.location[lang]}
+                      <MapPin className="w-3 h-3 text-amber-400/80" /> {displayLocation}
                     </span>
                   </div>
 
@@ -426,6 +487,142 @@ export default function LaCampanaGuideClient() {
           </div>
 
           <p className="text-xs font-mono text-stone-500 italic">{t.itineraryNote}</p>
+        </section>
+
+        {/* ── 1C. 3 CURATED TRADITIONAL CHILEAN RESTAURANTS (OPTIONAL SELF-PAID LUNCH) ── */}
+        <section id="almuerzo" className="space-y-6">
+          <div className="space-y-2">
+            <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-amber-400 font-bold flex items-center gap-2">
+              <UtensilsCrossed className="w-3.5 h-3.5" /> {t.lunchEyebrow}
+            </span>
+            <h2 className="text-2xl sm:text-4xl font-black uppercase tracking-tight text-white">
+              {t.lunchTitle}
+            </h2>
+            <p className="text-sm text-stone-400 max-w-3xl leading-relaxed">{t.lunchSub}</p>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            {CHILEAN_RESTAURANTS.map(rest => {
+              const isSelected = selectedRestaurant === rest.id;
+              const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(rest.mapsQuery)}`;
+              return (
+                <article
+                  key={rest.id}
+                  onClick={() => setSelectedRestaurant(rest.id)}
+                  className={`rounded-3xl p-6 border flex flex-col justify-between gap-5 transition-all cursor-pointer ${
+                    isSelected
+                      ? 'bg-amber-400/[0.08] border-amber-400 shadow-[0_0_28px_rgba(245,158,11,0.14)]'
+                      : 'bg-stone-900/75 border-white/10 hover:border-white/25'
+                  }`}
+                >
+                  <div className="space-y-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="px-2.5 py-1 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 font-mono text-[10px] font-bold uppercase tracking-wider">
+                        {rest.badge[lang]}
+                      </span>
+                      {isSelected && (
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-mono text-[10px] font-bold">
+                          ✓ {t.lunchPickedTag}
+                        </span>
+                      )}
+                    </div>
+
+                    <div>
+                      <h3 className="text-xl font-black text-white leading-tight">{rest.name}</h3>
+                      <p className="text-xs font-mono text-stone-400 mt-1 flex items-center gap-1">
+                        <MapPin className="w-3 h-3 text-amber-400 shrink-0" /> {rest.address}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2 text-[11px] font-mono">
+                      <span className="px-2.5 py-1 rounded-lg bg-black/40 border border-white/10 text-emerald-300">
+                        {rest.distanceFromGate[lang]}
+                      </span>
+                      <span className="px-2.5 py-1 rounded-lg bg-black/40 border border-white/10 text-stone-300">
+                        {rest.priceRange}
+                      </span>
+                    </div>
+
+                    <p className="text-xs sm:text-sm text-stone-300 font-light leading-relaxed">
+                      {rest.vibe[lang]}
+                    </p>
+
+                    <div className="space-y-1.5">
+                      <span className="text-[10px] font-mono uppercase tracking-wider text-amber-400 font-bold block">
+                        {t.lunchDishesLabel}
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {rest.signatureDishes[lang].map(dish => (
+                          <span
+                            key={dish}
+                            className="px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-[11px] text-stone-200"
+                          >
+                            {dish}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3 pt-3 border-t border-white/10">
+                    <div className="text-[11px] font-mono text-stone-400 space-y-1">
+                      <p className="text-stone-300">🕒 {rest.hours[lang]}</p>
+                      <p className="text-amber-200/80">{rest.note[lang]}</p>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <a
+                        href={mapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={e => e.stopPropagation()}
+                        className="flex-1 py-2 px-3 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-stone-200 font-mono text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5 text-amber-400" /> {t.lunchMapBtn}
+                      </a>
+                      <button
+                        type="button"
+                        onClick={e => {
+                          e.stopPropagation();
+                          setSelectedRestaurant(rest.id);
+                        }}
+                        className={`flex-1 py-2 px-3 rounded-xl font-mono text-[11px] font-bold transition-colors cursor-pointer ${
+                          isSelected
+                            ? 'bg-amber-400 text-stone-950'
+                            : 'bg-amber-400/15 hover:bg-amber-400/25 text-amber-300 border border-amber-400/30'
+                        }`}
+                      >
+                        {isSelected ? `✓ ${t.lunchPickedTag}` : t.lunchPickBtn}
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+
+          <div className="p-4 sm:p-5 rounded-2xl bg-stone-900/80 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <p className="text-xs text-stone-300 leading-relaxed max-w-2xl">
+              💡 {t.lunchNoStopNote}
+            </p>
+            {(() => {
+              const picked = CHILEAN_RESTAURANTS.find(r => r.id === selectedRestaurant) || CHILEAN_RESTAURANTS[0];
+              const msg =
+                lang === 'es'
+                  ? `¡Hola Gaz! Para nuestra salida a Parque Nacional La Campana${customDate ? ` (${customDate})` : ''} nos gustaría la opción de almuerzo típico en *${picked.name}*.`
+                  : `Hi Gaz! For our La Campana National Park hike${customDate ? ` (${customDate})` : ''}, we’d love the optional Chilean lunch stop at *${picked.name}*.`;
+              return (
+                <a
+                  href={`https://wa.me/56984021940?text=${encodeURIComponent(msg)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-4 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#1ebd5a] text-white font-mono text-xs font-bold inline-flex items-center justify-center gap-2 shrink-0 transition-colors print:hidden"
+                >
+                  <MessageCircle className="w-4 h-4" /> {t.lunchConfirmWa}
+                </a>
+              );
+            })()}
+          </div>
         </section>
 
         {/* ── 2. VISUAL TRAIL MILESTONES ── */}

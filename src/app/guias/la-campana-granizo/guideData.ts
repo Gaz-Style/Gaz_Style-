@@ -1,5 +1,91 @@
 export type GuideLang = 'es' | 'en';
 
+export interface RestaurantOption {
+  id: string;
+  name: string;
+  address: string;
+  distanceFromGate: Record<GuideLang, string>;
+  hours: Record<GuideLang, string>;
+  priceRange: string;
+  phone?: string;
+  mapsQuery: string;
+  badge: Record<GuideLang, string>;
+  vibe: Record<GuideLang, string>;
+  signatureDishes: Record<GuideLang, string[]>;
+  note: Record<GuideLang, string>;
+}
+
+export const CHILEAN_RESTAURANTS: RestaurantOption[] = [
+  {
+    id: 'che-fabian',
+    name: 'Parrilladas El Che Fabián',
+    address: 'Av. Granizo 7940, Paradero 38 ½, Olmué',
+    distanceFromGate: { es: '8 min desde Portería Granizo', en: '8 min from Granizo Park Gate' },
+    hours: { es: 'Lun–Dom · 10:00 – 20:00 hrs (continuado)', en: 'Mon–Sun · 10:00 AM – 8:00 PM (all-day kitchen)' },
+    priceRange: '$16.000 – $25.000 CLP (~US$17–27)',
+    phone: '+56 9 9583 3156',
+    mapsQuery: 'Parrilladas El Che Fabian Av Granizo 7940 Olmue Chile',
+    badge: { es: 'Opción 1 · Más Cercano y Seguro', en: 'Option 1 · Closest & All-Day Kitchen' },
+    vibe: {
+      es: 'Ubicado en la misma bajada de Av. Granizo, rodeado de áreas verdes. Combina carnes a las brasas con los grandes clásicos de la cocina criolla chilena.',
+      en: 'Located right on the drive down Av. Granizo surrounded by gardens. Combines wood-fired grill cuts with classic Chilean country dishes.',
+    },
+    signatureDishes: {
+      es: ['Cazuela de Vacuno', 'Pastel de Choclo', 'Porotos Granados', 'Arrollado Huaso', 'Chacarero de Lomo', 'Parrillada a las Brasas'],
+      en: ['Beef Cazuela (Traditional Stew)', 'Pastel de Choclo (Corn Pie)', 'Porotos Granados', 'Arrollado Huaso', 'Chacarero Steak Sandwich', 'Wood-Fired Grill'],
+    },
+    note: {
+      es: 'Horario continuado toda la tarde: cero riesgo de encontrar la cocina cerrada al bajar del cerro.',
+      en: 'Continuous afternoon kitchen service—zero risk of missing lunch hours after the hike.',
+    },
+  },
+  {
+    id: 'el-copihue',
+    name: 'Restaurante & Hostería El Copihue',
+    address: 'Diego Portales 2203, Centro de Olmué',
+    distanceFromGate: { es: '12 min desde Portería Granizo', en: '12 min from Granizo Park Gate' },
+    hours: { es: 'Lun–Dom · Almuerzo 13:00 – 15:30 hrs', en: 'Mon–Sun · Lunch 1:00 PM – 3:30 PM' },
+    priceRange: '$15.000 – $24.000 CLP (~US$16–26)',
+    phone: '+56 9 3195 0830',
+    mapsQuery: 'Hosteria El Copihue Diego Portales 2203 Olmue Chile',
+    badge: { es: 'Opción 2 · Clásico Histórico de Olmué', en: 'Option 2 · Historic Olmué Classic' },
+    vibe: {
+      es: 'Tradicional hostería junto al Parque El Patagual, con amplios jardines y cocina chilena casera clásica, ideal para una experiencia relajada.',
+      en: 'Iconic traditional Chilean inn near El Patagual Park with lush gardens and classic homestyle country cuisine.',
+    },
+    signatureDishes: {
+      es: ['Empanadas de Pino al Horno', 'Tabla de Arrollado y Queso', 'Cazuelas y Guisos Criollos', 'Pisco Sour Chileno', 'Jugos Naturales', 'Kuchen Artesanal'],
+      en: ['Baked Pino Empanadas', 'Arrollado & Country Cheese Board', 'Chilean Country Stews', 'Chilean Pisco Sour', 'Fresh Natural Juices', 'Artisan Kuchen'],
+    },
+    note: {
+      es: 'Su cocina de almuerzo cierra a las 15:30 hrs: ideal si salimos del parque antes de las 14:15 hrs.',
+      en: 'Lunch kitchen closes at 3:30 PM—works best when exiting the park by 2:15 PM.',
+    },
+  },
+  {
+    id: 'no-me-olvides',
+    name: 'Restaurant No Me Olvides',
+    address: 'Sector Quebrada Alvarado, Olmué (ruta hacia Cuesta La Dormida)',
+    distanceFromGate: { es: '18 min · En ruta directa de regreso a Santiago', en: '18 min · Directly on the return road to Santiago' },
+    hours: { es: 'Almuerzos campestres (confirmar disponibilidad día martes)', en: 'Country lunches (confirm Tuesday availability in advance)' },
+    priceRange: '$16.000 – $26.000 CLP (~US$17–28)',
+    mapsQuery: 'Restaurant No Me Olvides Quebrada Alvarado Olmue Chile',
+    badge: { es: 'Opción 3 · Campestre 100% Tradicional', en: 'Option 3 · Authentic Chilean Countryside' },
+    vibe: {
+      es: 'Un clásico folclórico de Olmué en ambiente rústico de campo y jardines, ubicado justo en el camino de regreso hacia Cuesta La Dormida y Santiago.',
+      en: 'Beloved folkloric country dining spot set in rustic gardens—right along the Cuesta La Dormida road heading back toward Santiago.',
+    },
+    signatureDishes: {
+      es: ['Cazuela en Plato de Greda', 'Pastel de Choclo Dorado', 'Parrillada Campestre', 'Empanadas de Horno', 'Mote con Huesillos'],
+      en: ['Clay-Pot Beef Cazuela', 'Golden Pastel de Choclo', 'Country Grill Platter', 'Clay-Oven Empanadas', 'Mote con Huesillos (Traditional Drink)'],
+    },
+    note: {
+      es: 'En el mismo eje de regreso hacia Santiago. Confirmamos apertura y mesa el mismo día según temporada.',
+      en: 'Right on our return route to Santiago. We confirm Tuesday table availability ahead of time.',
+    },
+  },
+];
+
 export interface ItineraryStop {
   time: string;
   phase: 'transport' | 'park' | 'trail' | 'break';
@@ -81,13 +167,13 @@ export const ITINERARY_BY_MODE: Record<'mina' | 'summit', ItineraryStop[]> = {
       },
     },
     {
-      time: '14:30',
+      time: '14:25',
       phase: 'break',
-      title: { es: 'Almuerzo en restaurante local en Granizo / Olmué (1h 30m)', en: 'Optional sit-down lunch in Granizo / Olmué (1h 30m)' },
-      location: { es: 'Sector Granizo / Valle de Olmué (14:30 – 16:00 hrs)', en: 'Granizo / Olmué Valley (2:30 – 4:00 PM)' },
+      title: { es: 'Almuerzo típico chileno opcional en Olmué (1h 30m)', en: 'Optional traditional Chilean lunch in Olmué (1h 30m)' },
+      location: { es: 'Granizo / Valle de Olmué (14:25 – 15:55 hrs)', en: 'Granizo / Olmué Valley (2:25 – 3:55 PM)' },
       detail: {
-        es: 'Tiempo real y sin apuros para almuerzo tradicional chileno o cocina de valle en restaurante local (consumo opcional según programa). Si el grupo prefiere regresar directo sin restaurante, salimos a las 14:30 y llegamos a Santiago ~16:20 hrs.',
-        en: 'Unrushed sit-down meal featuring local Chilean country cuisine (optional per booking). If the group prefers a direct return without a restaurant stop, we depart at 2:30 PM and reach Santiago around 4:20 PM.',
+        es: 'Parada sin apuros en uno de nuestros 3 restaurantes típicos seleccionados abajo (consumo opcional por cuenta de cada participante). Si el grupo prefiere regresar directo sin restaurante, salimos a las 14:15 y llegamos a Santiago ~16:15 hrs.',
+        en: 'Unrushed sit-down meal at one of our 3 curated traditional Chilean restaurants below (optional, at each participant’s own expense). If the group prefers a direct return without a restaurant stop, we depart at 2:15 PM and reach Santiago around 4:15 PM.',
       },
     },
     {
